@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hospital Operation Scheduler - React</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/framer-motion@10/dist/framer-motion.js"></script>
+    <style>
+        body {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #f8fafc;
+            color: #1e293b;
+        }
+
+        .app-container {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: white;
+            padding: 1rem 2rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 1.5rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .new-case-btn {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .new-case-btn:hover {
+            background: #2563eb;
+            transform: translateY(-1px);
+        }
+
+        /* Filter Bar */
+        .filter-bar {
+            background: white;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 1rem 2rem;
+        }
+
+        .filter-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .filter-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #64748b;
+            text-transform: uppercase;
+        }
+
+        .filter-select {
+            padding: 0.5rem 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.375rem;
+            background: white;
+            font-size: 0.875rem;
+            min-width: 120px;
+        }
+
+        .filter-select:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        /* Main Layout */
+        .main-layout {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+            gap: 2rem;
+            padding: 2rem;
+        }
+
+        /* Timeline */
+        .timeline-container {
+            background: white;
+            border-radius: 0.75rem;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .timeline-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid #e2e8f0;
+            background: #f8fafc;
+        }
+
+        .timeline-header h2 {
+            margin: 0;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .timeline-content {
+            padding: 1.5rem;
+            max-height: calc(100vh - 300px);
+            overflow-y: auto;
+        }
+
+        .timeline {
+            position: relative;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 20px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #e2e8f0;
+        }
+
+        .case-block {
+            position: relative;
+            margin-bottom: 1.5rem;
+            margin-left: 50px;
+            background: white;
+            border-radius: 0.5rem;
+            border-left: 4px solid;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+            transition: all 0.2s;
+        }
+
+        .case-block:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .case-block::before {
+            content: '';
+            position: absolute;
+            left: -54px;
+            top: 20px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: white;
+            border: 3px solid;
+        }
+
+        .case-scheduled {
+            border-left-color: #10b981;
+        }
+        .case-scheduled::before {
+            border-color: #10b981;
+        }
+
+        .case-in-progress {
+            border-left-color: #f59e0b;
+        }
+        .case-in-progress::before {
+            border-color: #f59e0b;
+        }
+
+        .case-completed {
+            border-left-color: #3b82f6;
+        }
+        .case-completed::before {
+            border-color: #3b82f6;
+        }
+
+        .case-urgent {
+            border-left-color: #ef4444;
+        }
+        .case-urgent::before {
+            border-color: #ef4444;
+        }
+
+        .case-content {
+            padding: 1.25rem;
+        }
+
+        .case-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 0.75rem;
+        }
+
+        .case-title {
+            font-weight: 700;
+            font-size: 1rem;
+            color: #1e293b;
+            margin: 0;
+        }
+
+        .case-status {
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-scheduled {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status-in-progress {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .status-completed {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .status-urgent {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .case-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .case-detail {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .detail-label {
+            font-size: 0.75rem;
+            color: #64748b;
+            font-weight: 600;
+        }
+
+        .detail-value {
+            font-size: 0.875rem;
+            color: #1e293b;
+            font-weight: 500;
+        }
+
+        .case-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .action-btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 0.375rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2563eb;
+        }
+
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        /* Live Feed */
+        .live-feed {
+            background: white;
+            border-radius: 0.75rem;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+            height: fit-content;
+        }
+
+        .feed-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid #e2e8f0;
+            background: #f8fafc;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .feed-header h3 {
+            margin: 0;
+            font-size: 1rem;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .live-indicator {
+            width: 8px;
+            height: 8px;
+            background: #10b981;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .feed-content {
+            padding: 1rem;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .feed-item {
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            margin-bottom: 0.75rem;
+            background: #f8fafc;
+            border-left: 3px solid #3b82f6;
+        }
+
+        .feed-time {
+            font-size: 0.75rem;
+            color: #64748b;
+            margin-bottom: 0.25rem;
+        }
+
+        .feed-message {
+            font-size: 0.875rem;
+            color: #1e293b;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 1rem;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 0.75rem;
+            width: 100%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-title {
+            margin: 0;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #64748b;
+            padding: 0;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 0.25rem;
+        }
+
+        .close-btn:hover {
+            background: #f1f5f9;
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        .form-input,
+        .form-select,
+        .form-textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.375rem;
+            font-size: 0.875rem;
+            box-sizing: border-box;
+        }
+
+        .form-input:focus,
+        .form-select:focus,
+        .form-textarea:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 0.75rem;
+            justify-content: flex-end;
+            margin-top: 1.5rem;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 0.375rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-secondary {
+            background: #f1f5f9;
+            color: #475569;
+        }
+
+        .btn-secondary:hover {
+            background: #e2e8f0;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+
+            .live-feed {
+                order: -1;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 1rem;
+                text-align: center;
+            }
+
+            .filter-content {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .filter-group {
+                width: 100%;
+            }
+
+            .main-layout {
+                padding: 1rem;
+            }
+
+            .case-details {
+                grid-template-columns: 1fr;
+            }
+
+            .case-actions {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useCallback, useMemo } = React;
+        const { motion, AnimatePresence } = window.Motion;
+
+        // Header Component
+        const Header = ({ onNewCase }) => {
+            return (
+                <header className="header">
+                    <div className="header-content">
+                        <h1>
+                            🏥 Hospital Operation Scheduler
+                        </h1>
+                        <button 
+                            className="new-case-btn"
+                            onClick={onNewCase}
+                        >
+                            <span>+</span>
+                            New Case
+                        </button>
+                    </div>
+                </header>
+            );
+        };
+
+        // Filter Bar Component
+        const FilterBar = ({ filters, onFilterChange }) => {
+            return (
+                <div className="filter-bar">
+                    <div className="filter-content">
+                        <div className="filter-group">
+                            <label className="filter-label">Status</label>
+                            <select 
+                                className="filter-select"
+                                value={filters.status}
+                                onChange={(e) => onFilterChange('status', e.target.value)}
+                            >
+                                <option value="all">All Status</option>
+                                <option value="scheduled">Scheduled</option>
+                                <option value="in-progress">In Progress</option>
+                                <option value="completed">Completed</option>
+                                <option value="urgent">Urgent</option>
+                            </select>
+                        </div>
+                        <div className="filter-group">
+                            <label className="filter-label">Priority</label>
+                            <select 
+                                className="filter-select"
+                                value={filters.priority}
+                                onChange={(e) => onFilterChange('priority', e.target.value)}
+                            >
+                                <option value="all">All Priority</option>
+                                <option value="low">Low</option>
+                                <option value="medium">Medium</option>
+                                <option value="high">High</option>
+                                <option value="urgent">Urgent</option>
+                            </select>
+                        </div>
+                        <div className="filter-group">
+                            <label className="filter-label">Date</label>
+                            <select 
+                                className="filter-select"
+                                value={filters.date}
+                                onChange={(e) => onFilterChange('date', e.target.value)}
+                            >
+                                <option value="all">All Dates</option>
+                                <option value="2024-01-15">Today</option>
+                                <option value="2024-01-16">Tomorrow</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // Case Block Component
+        const CaseBlock = ({ operation, onStatusUpdate, onDelete, index }) => {
+            const getCaseClass = useCallback((operation) => {
+                if (operation.priority === 'urgent' || operation.status === 'urgent') {
+                    return 'case-urgent';
+                }
+                return `case-${operation.status}`;
+            }, []);
+
+            const getStatusClass = useCallback((operation) => {
+                if (operation.priority === 'urgent' || operation.status === 'urgent') {
+                    return 'status-urgent';
+                }
+                return `status-${operation.status}`;
+            }, []);
+
+            return (
+                <motion.div
+                    initial={{ opacity: 0, x: -50 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: 50 }}
+                    transition={{ delay: index * 0.1 }}
+                    className={`case-block ${getCaseClass(operation)}`}
+                >
+                    <div className="case-content">
+                        <div className="case-header">
+                            <h3 className="case-title">{operation.patientName}</h3>
+                            <span className={`case-status ${getStatusClass(operation)}`}>
+                                {operation.status === 'urgent' ? 'urgent' : operation.status.replace('-', ' ')}
+                            </span>
+                        </div>
+                        
+                        <div className="case-details">
+                            <div className="case-detail">
+                                <span className="detail-label">Procedure</span>
+                                <span className="detail-value">{operation.procedure}</span>
+                            </div>
+                            <div className="case-detail">
+                                <span className="detail-label">Surgeon</span>
+                                <span className="detail-value">{operation.surgeon}</span>
+                            </div>
+                            <div className="case-detail">
+                                <span className="detail-label">Date & Time</span>
+                                <span className="detail-value">{operation.date} at {operation.time}</span>
+                            </div>
+                            <div className="case-detail">
+                                <span className="detail-label">Room & Duration</span>
+                                <span className="detail-value">{operation.room} • {operation.duration}</span>
+                            </div>
+                        </div>
+
+                        {operation.notes && (
+                            <div className="case-detail" style={{marginTop: '0.75rem'}}>
+                                <span className="detail-label">Notes</span>
+                                <span className="detail-value">{operation.notes}</span>
+                            </div>
+                        )}
+
+                        <div className="case-actions">
+                            {(operation.status === 'scheduled' || operation.status === 'urgent') && (
+                                <button
+                                    className="action-btn btn-primary"
+                                    onClick={() => onStatusUpdate(operation.id, 'in-progress')}
+                                >
+                                    Start Operation
+                                </button>
+                            )}
+                            {operation.status === 'in-progress' && (
+                                <button
+                                    className="action-btn btn-success"
+                                    onClick={() => onStatusUpdate(operation.id, 'completed')}
+                                >
+                                    Mark Complete
+                                </button>
+                            )}
+                            <button
+                                className="action-btn btn-danger"
+                                onClick={() => onDelete(operation.id)}
+                            >
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                </motion.div>
+            );
+        };
+
+        // Timeline Component
+        const Timeline = ({ operations, onStatusUpdate, onDelete }) => {
+            return (
+                <div className="timeline-container">
+                    <div className="timeline-header">
+                        <h2>Operation Timeline</h2>
+                    </div>
+                    <div className="timeline-content">
+                        <div className="timeline">
+                            <AnimatePresence>
+                                {operations.map((operation, index) => (
+                                    <CaseBlock
+                                        key={operation.id}
+                                        operation={operation}
+                                        onStatusUpdate={onStatusUpdate}
+                                        onDelete={onDelete}
+                                        index={index}
+                                    />
+                                ))}
+                            </AnimatePresence>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // Live Feed Component
+        const LiveFeed = ({ feedItems }) => {
+            return (
+                <div className="live-feed">
+                    <div className="feed-header">
+                        <h3>Live Feed</h3>
+                        <div className="live-indicator"></div>
+                    </div>
+                    <div className="feed-content">
+                        <AnimatePresence>
+                            {feedItems.map((item, index) => (
+                                <motion.div
+                                    key={item.id}
+                                    initial={{ opacity: 0, y: -20 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={{ opacity: 0, y: 20 }}
+                                    transition={{ delay: index * 0.05 }}
+                                    className="feed-item"
+                                >
+                                    <div className="feed-time">{item.time}</div>
+                                    <div className="feed-message">{item.message}</div>
+                                </motion.div>
+                            ))}
+                        </AnimatePresence>
+                    </div>
+                </div>
+            );
+        };
+
+        // Modal Component
+        const Modal = ({ isOpen, onClose, onSubmit, formData, onInputChange }) => {
+            if (!isOpen) return null;
+
+            return (
+                <AnimatePresence>
+                    <motion.div
+                        className="modal-overlay"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        onClick={(e) => e.target === e.currentTarget && onClose()}
+                    >
+                        <motion.div
+                            className="modal-content"
+                            initial={{ scale: 0.9, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            exit={{ scale: 0.9, opacity: 0 }}
+                        >
+                            <div className="modal-header">
+                                <h2 className="modal-title">Schedule New Operation</h2>
+                                <button 
+                                    className="close-btn"
+                                    onClick={onClose}
+                                >
+                                    ×
+                                </button>
+                            </div>
+                            <div className="modal-body">
+                                <form onSubmit={onSubmit}>
+                                    <div className="form-group">
+                                        <label className="form-label">Patient Name *</label>
+                                        <input
+                                            type="text"
+                                            name="patientName"
+                                            className="form-input"
+                                            value={formData.patientName}
+                                            onChange={onInputChange}
+                                            placeholder="Enter patient name"
+                                            required
+                                        />
+                                    </div>
+
+                                    <div className="form-group">
+                                        <label className="form-label">Procedure *</label>
+                                        <select
+                                            name="procedure"
+                                            className="form-select"
+                                            value={formData.procedure}
+                                            onChange={onInputChange}
+                                            required
+                                        >
+                                            <option value="">Select procedure</option>
+                                            <option value="Cardiac Bypass Surgery">Cardiac Bypass Surgery</option>
+                                            <option value="Knee Replacement">Knee Replacement</option>
+                                            <option value="Hip Replacement">Hip Replacement</option>
+                                            <option value="Appendectomy">Appendectomy</option>
+                                            <option value="Gallbladder Surgery">Gallbladder Surgery</option>
+                                            <option value="Cataract Surgery">Cataract Surgery</option>
+                                            <option value="Brain Surgery">Brain Surgery</option>
+                                        </select>
+                                    </div>
+
+                                    <div className="form-group">
+                                        <label className="form-label">Surgeon *</label>
+                                        <select
+                                            name="surgeon"
+                                            className="form-select"
+                                            value={formData.surgeon}
+                                            onChange={onInputChange}
+                                            required
+                                        >
+                                            <option value="">Select surgeon</option>
+                                            <option value="Dr. Sarah Johnson">Dr. Sarah Johnson</option>
+                                            <option value="Dr. Michael Chen">Dr. Michael Chen</option>
+                                            <option value="Dr. Emily Rodriguez">Dr. Emily Rodriguez</option>
+                                            <option value="Dr. David Kim">Dr. David Kim</option>
+                                            <option value="Dr. Lisa Thompson">Dr. Lisa Thompson</option>
+                                        </select>
+                                    </div>
+
+                                    <div className="form-group">
+                                        <label className="form-label">Priority *</label>
+                                        <select
+                                            name="priority"
+                                            className="form-select"
+                                            value={formData.priority}
+                                            onChange={onInputChange}
+                                            required
+                                        >
+                                            <option value="low">Low</option>
+                                            <option value="medium">Medium</option>
+                                            <option value="high">High</option>
+                                            <option value="urgent">Urgent</option>
+                                        </select>
+                                    </div>
+
+                                    <div className="form-group">
+                                        <label className="form-label">Date *</label>
+                                        <input
+                                            type="date"
+                                            name="date"
+                                            className="form-input"
+                                            value={formData.date}
+                                            onChange={onInputChange}
+                                            required
+                                        />
+                                    </div>
+
+                                    <div className="form-group">
+                                        <label className="form-label">Time *</label>
+                                        <input
+                                            type="time"
+                                            name="time"
+                                            className="form-input"
+                                            value={formData.time}
+                                            onChange={onInputChange}
+                                            required
+                                        />
+                                    </div>
+
+                                    <div className="form-group">
+                                        <label className="form-label">Operating Room</label>
+                                        <select
+                                            name="room"
+                                            className="form-select"
+                                            value={formData.room}
+                                            onChange={onInputChange}
+                                        >
+                                            <option value="">Select room</option>
+                                            <option value="OR-1">OR-1</option>
+                                            <option value="OR-2">OR-2</option>
+                                            <option value="OR-3">OR-3</option>
+                                            <option value="OR-4">OR-4</option>
+                                            <option value="OR-5">OR-5</option>
+                                        </select>
+                                    </div>
+
+                                    <div className="form-group">
+                                        <label className="form-label">Duration</label>
+                                        <input
+                                            type="text"
+                                            name="duration"
+                                            className="form-input"
+                                            value={formData.duration}
+                                            onChange={onInputChange}
+                                            placeholder="e.g., 2 hours"
+                                        />
+                                    </div>
+
+                                    <div className="form-group">
+                                        <label className="form-label">Notes</label>
+                                        <textarea
+                                            name="notes"
+                                            className="form-textarea"
+                                            value={formData.notes}
+                                            onChange={onInputChange}
+                                            placeholder="Additional notes..."
+                                            rows="3"
+                                        />
+                                    </div>
+
+                                    <div className="form-actions">
+                                        <button 
+                                            type="button" 
+                                            className="btn btn-secondary"
+                                            onClick={onClose}
+                                        >
+                                            Cancel
+                                        </button>
+                                        <button type="submit" className="btn btn-primary">
+                                            Schedule Operation
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </motion.div>
+                    </motion.div>
+                </AnimatePresence>
+            );
+        };
+
+        // Custom Hooks
+        const useOperations = () => {
+            const [operations, setOperations] = useState([
+                {
+                    id: 1,
+                    patientName: "John Smith",
+                    procedure: "Cardiac Bypass Surgery",
+                    surgeon: "Dr. Sarah Johnson",
+                    date: "2024-01-15",
+                    time: "09:00",
+                    room: "OR-1",
+                    duration: "4 hours",
+                    status: "scheduled",
+                    priority: "high",
+                    notes: "Patient requires pre-op consultation"
+                },
+                {
+                    id: 2,
+                    patientName: "Maria Garcia",
+                    procedure: "Knee Replacement",
+                    surgeon: "Dr. Michael Chen",
+                    date: "2024-01-15",
+                    time: "14:00",
+                    room: "OR-2",
+                    duration: "2 hours",
+                    status: "in-progress",
+                    priority: "medium",
+                    notes: "Standard procedure"
+                },
+                {
+                    id: 3,
+                    patientName: "Robert Johnson",
+                    procedure: "Emergency Appendectomy",
+                    surgeon: "Dr. Emily Rodriguez",
+                    date: "2024-01-15",
+                    time: "16:30",
+                    room: "OR-3",
+                    duration: "1.5 hours",
+                    status: "urgent",
+                    priority: "urgent",
+                    notes: "Emergency case - immediate attention required"
+                }
+            ]);
+
+            const addOperation = useCallback((newOperation) => {
+                setOperations(prev => [...prev, { ...newOperation, id: Date.now() }]);
+            }, []);
+
+            const updateOperationStatus = useCallback((id, newStatus) => {
+                setOperations(prev => 
+                    prev.map(op => 
+                        op.id === id ? { ...op, status: newStatus } : op
+                    )
+                );
+            }, []);
+
+            const deleteOperation = useCallback((id) => {
+                setOperations(prev => prev.filter(op => op.id !== id));
+            }, []);
+
+            return {
+                operations,
+                addOperation,
+                updateOperationStatus,
+                deleteOperation
+            };
+        };
+
+        const useFeed = () => {
+            const [feedItems, setFeedItems] = useState([
+                {
+                    id: 1,
+                    time: "2 minutes ago",
+                    message: "New urgent case added: Emergency Appendectomy for Robert Johnson"
+                },
+                {
+                    id: 2,
+                    time: "5 minutes ago",
+                    message: "Operation started: Knee Replacement for Maria Garcia"
+                },
+                {
+                    id: 3,
+                    time: "12 minutes ago",
+                    message: "Case scheduled: Cardiac Bypass Surgery for John Smith"
+                }
+            ]);
+
+            const addFeedItem = useCallback((message) => {
+                const newFeedItem = {
+                    id: Date.now(),
+                    time: "Just now",
+                    message
+                };
+                setFeedItems(prev => [newFeedItem, ...prev.slice(0, 9)]);
+            }, []);
+
+            return { feedItems, addFeedItem };
+        };
+
+        const useFilters = (operations) => {
+            const [filters, setFilters] = useState({
+                status: 'all',
+                priority: 'all',
+                date: 'all'
+            });
+
+            const handleFilterChange = useCallback((filterType, value) => {
+                setFilters(prev => ({
+                    ...prev,
+                    [filterType]: value
+                }));
+            }, []);
+
+            const filteredOperations = useMemo(() => {
+                return operations.filter(op => {
+                    if (filters.status !== 'all' && op.status !== filters.status) return false;
+                    if (filters.priority !== 'all' && op.priority !== filters.priority) return false;
+                    if (filters.date !== 'all' && op.date !== filters.date) return false;
+                    return true;
+                });
+            }, [operations, filters]);
+
+            return {
+                filters,
+                filteredOperations,
+                handleFilterChange
+            };
+        };
+
+        // Main App Component
+        const OperationScheduler = () => {
+            const { operations, addOperation, updateOperationStatus, deleteOperation } = useOperations();
+            const { feedItems, addFeedItem } = useFeed();
+            const { filters, filteredOperations, handleFilterChange } = useFilters(operations);
+
+            const [showModal, setShowModal] = useState(false);
+            const [formData, setFormData] = useState({
+                patientName: '',
+                procedure: '',
+                surgeon: '',
+                date: '',
+                time: '',
+                room: '',
+                duration: '',
+                priority: 'medium',
+                notes: ''
+            });
+
+            const handleInputChange = useCallback((e) => {
+                const { name, value } = e.target;
+                setFormData(prev => ({
+                    ...prev,
+                    [name]: value
+                }));
+            }, []);
+
+            const handleSubmit = useCallback((e) => {
+                e.preventDefault();
+                if (!formData.patientName || !formData.procedure || !formData.surgeon || !formData.date || !formData.time) {
+                    alert('Please fill in all required fields');
+                    return;
+                }
+
+                const newOperation = {
+                    ...formData,
+                    status: formData.priority === 'urgent' ? 'urgent' : 'scheduled'
+                };
+
+                addOperation(newOperation);
+                addFeedItem(`New ${formData.priority} priority case added: ${formData.procedure} for ${formData.patientName}`);
+
+                setFormData({
+                    patientName: '',
+                    procedure: '',
+                    surgeon: '',
+                    date: '',
+                    time: '',
+                    room: '',
+                    duration: '',
+                    priority: 'medium',
+                    notes: ''
+                });
+                setShowModal(false);
+            }, [formData, addOperation, addFeedItem]);
+
+            const handleStatusUpdate = useCallback((id, newStatus) => {
+                const operation = operations.find(op => op.id === id);
+                updateOperationStatus(id, newStatus);
+
+                const statusMessages = {
+                    'in-progress': 'started',
+                    'completed': 'completed'
+                };
+                addFeedItem(`Operation ${statusMessages[newStatus]}: ${operation.procedure} for ${operation.patientName}`);
+            }, [operations, updateOperationStatus, addFeedItem]);
+
+            const handleDelete = useCallback((id) => {
+                if (window.confirm('Are you sure you want to cancel this operation?')) {
+                    const operation = operations.find(op => op.id === id);
+                    deleteOperation(id);
+                    addFeedItem(`Operation cancelled: ${operation.procedure} for ${operation.patientName}`);
+                }
+            }, [operations, deleteOperation, addFeedItem]);
+
+            return (
+                <div className="app-container">
+                    <Header onNewCase={() => setShowModal(true)} />
+                    <FilterBar filters={filters} onFilterChange={handleFilterChange} />
+                    
+                    <div className="main-layout">
+                        <Timeline 
+                            operations={filteredOperations}
+                            onStatusUpdate={handleStatusUpdate}
+                            onDelete={handleDelete}
+                        />
+                        <LiveFeed feedItems={feedItems} />
+                    </div>
+
+                    <Modal
+                        isOpen={showModal}
+                        onClose={() => setShowModal(false)}
+                        onSubmit={handleSubmit}
+                        formData={formData}
+                        onInputChange={handleInputChange}
+                    />
+                </div>
+            );
+        };
+
+        ReactDOM.render(<OperationScheduler />, document.getElementById('root'));
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'987dd8e9438f3a5d',t:'MTc1OTM0MTQ5OC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
